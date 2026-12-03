@@ -195,7 +195,7 @@ ANIM = (
 
 
 # Bump when assets change: GitHub and browsers cache images by file name.
-VERSION = "v3"
+VERSION = "v4"
 
 
 def write(name, content):
@@ -229,7 +229,7 @@ def hero():
     mw = width("Maher", "pb", 86)
     b.append(sparkle(68 + mw + 30, 236, 16, GOLD))
     b.append(sparkle(68 + mw + 58, 270, 9, CORAL, 0.8))
-    b.append(text(72, 350, "Software Test Engineer at Neop", "pm", 24, INK_SOFT))
+    b.append(text(72, 350, "Software Test Engineer", "pm", 24, INK_SOFT))
     x, y = 72, 380
     for label, bg, fg in (
         ("Manual", SKY_SOFT, "#1D6FB0"), ("API", MINT_SOFT, "#16855F"),
@@ -309,7 +309,7 @@ def hero():
     b.append(sparkle(1150, 210, 12, GOLD, 1.1))
     b.append(sparkle(960, 120, 8, CORAL, 1.7))
     b.append("</g>")
-    return svg(W, H, "Hello, I'm Mahmoud Maher, Software Test Engineer at Neop. Manual, API, mobile, performance and automation testing. 830+ bugs found, ISTQB certified twice.", "".join(b), ANIM)
+    return svg(W, H, "Hello, I'm Mahmoud Maher, Software Test Engineer. Manual, API, mobile, performance and automation testing. 830+ bugs found, ISTQB certified twice.", "".join(b), ANIM)
 
 
 # ================================================================ journey
