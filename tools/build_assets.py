@@ -363,6 +363,104 @@ def journey():
     return svg(W, H, "Journey: Mansoura University engineering; DEPI testing intern 2024; Algoriza with AZM Squad QA intern 2025 (26 bugs); Pixbyte Software Test Engineer 2025 (342 bugs); Neop Software Test Engineer since November 2025 (832 bugs).", "".join(b), css)
 
 
+# ================================================================ toolbox
+# (name, simple-icons slug or None, brand colour)
+TOOLBOX = [
+    ("Automation", MINT, MINT_SOFT, [
+        ("Selenium", "selenium", "43B02A"), ("Cucumber BDD", "cucumber", "23D96C"),
+        ("TestNG", None, "FF7F00"), ("Appium", "appium", "662CBC"),
+        ("Maven", "apachemaven", "C71A36"), ("Page Object Model", None, "8E7CF0"),
+    ]),
+    ("API", SKY, SKY_SOFT, [
+        ("Postman", "postman", "FF6C37"), ("Apidog", None, "F2557A"), ("Hoppscotch", "hoppscotch", "10B981"),
+    ]),
+    ("Performance", CORAL, CORAL_SOFT, [("JMeter", "apachejmeter", "D22128")]),
+    ("Tracking", LILAC, LILAC_SOFT, [
+        ("Jira", "jira", "0052CC"), ("GitHub", "github", "181717"), ("Stripe test mode", "stripe", "635BFF"),
+    ]),
+    ("Languages", GOLD, GOLD_SOFT, [
+        ("Java", "openjdk", "ED8B00"), ("C", "c", "5C6BC0"), ("SQL", "mysql", "4479A1"),
+    ]),
+    ("Workspace", PEACH, PEACH_SOFT, [
+        ("IntelliJ IDEA", "intellijidea", "087CFA"), ("Antigravity", None, "4285F4"),
+        ("Photoshop", None, "31A8FF"), ("Illustrator", None, "FF9A00"),
+    ]),
+]
+LOGO_CACHE = Path(__file__).resolve().parent / "logos.json"
+
+
+def logos():
+    """Brand logos as data URIs, taken once from shields.io (simple-icons) and cached."""
+    import json
+    import re
+    import urllib.request
+
+    cache = json.loads(LOGO_CACHE.read_text()) if LOGO_CACHE.exists() else {}
+    changed = False
+    for _, _, _, tools in TOOLBOX:
+        for _, slug, color in tools:
+            key = f"{slug}:{color}"
+            if slug and key not in cache:
+                url = f"https://img.shields.io/badge/x-fff?logo={slug}&logoColor={color}"
+                req = urllib.request.Request(url, headers={"User-Agent": "profile-asset-builder"})
+                body = urllib.request.urlopen(req, timeout=20).read().decode()
+                m = re.search(r'href="(data:image/svg\+xml;base64,[^"]+)"', body)
+                if not m:
+                    raise RuntimeError(f"no logo for {slug}")
+                cache[key] = m.group(1)
+                changed = True
+    if changed:
+        LOGO_CACHE.write_text(json.dumps(cache, indent=1, sort_keys=True))
+    return cache
+
+
+def toolbox():
+    W = 1200
+    lx, lw = 26, 210
+    cx0, cx1 = lx + lw + 26, W - 26
+    ch, gap, vpad = 42, 10, 16
+    logo = logos()
+    rows, y = [], 20
+    for group, col, soft, tools in TOOLBOX:
+        chips, x, line = [], cx0, 0
+        for name, slug, color in tools:
+            w = 44 + width(name, "pm", 15) + 16  # logo + text + right padding
+            if x + w > cx1:
+                x, line = cx0, line + 1
+            chips.append((x, line, w, name, slug, color))
+            x += w + gap
+        lines = line + 1
+        rh = lines * ch + (lines - 1) * gap + vpad * 2
+        rows.append((y, rh, group, col, soft, chips))
+        y += rh
+    H = y + 20
+    css = "@keyframes in{from{transform:translateX(-8px)}}.in{animation:in .5s ease-out both}"
+    b = [
+        f'<rect width="{W}" height="{H}" rx="24" fill="{CREAM}"/>',
+        f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="23" fill="none" stroke="{SAND}" stroke-width="2"/>',
+    ]
+    for i, (ry, rh, group, col, soft, chips) in enumerate(rows):
+        if i:
+            b.append(f'<line x1="26" y1="{ry}" x2="{W-26}" y2="{ry}" stroke="{SAND}" stroke-width="1.5" stroke-dasharray="6 6"/>')
+        g = []
+        ly = ry + vpad
+        g.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{ch}" rx="14" fill="{soft}"/>')
+        g.append(f'<circle cx="{lx+22}" cy="{ly+ch/2}" r="7" fill="{col}"/>')
+        g.append(text(lx + 40, ly + ch / 2 + 6, group, "pb", 17, INK))
+        g.append(text(lx + lw - 16, ly + ch / 2 + 5, f"{len(chips):02d}", "rm", 13, INK_SOFT, "end"))
+        for x, line, w, name, slug, color in chips:
+            cy = ry + vpad + line * (ch + gap)
+            g.append(f'<rect x="{x:.1f}" y="{cy}" width="{w:.1f}" height="{ch}" rx="12" fill="{WHITE}" stroke="{SAND}" stroke-width="1.5"/>')
+            if slug:
+                g.append(f'<image x="{x+14:.1f}" y="{cy+11}" width="20" height="20" href="{logo[f"{slug}:{color}"]}"/>')
+            else:
+                g.append(f'<rect x="{x+16:.1f}" y="{cy+13}" width="16" height="16" rx="5" fill="#{color}"/>')
+            g.append(text(x + 44, cy + ch / 2 + 5.5, name, "pm", 15, INK))
+        b.append(f'<g class="in" style="animation-delay:{0.05+i*0.08:.2f}s">{"".join(g)}</g>')
+    label = "Toolbox. " + " ".join(f"{g}: {', '.join(t[0] for t in tools)}." for g, _, _, tools in TOOLBOX)
+    return svg(W, H, label, "".join(b), css, fonts=("pb", "pm", "rm"))
+
+
 # ================================================================ footer
 def footer():
     W, H = 1200, 200
@@ -392,6 +490,7 @@ def main():
         old.unlink()
     write("hero.svg", hero())
     write("journey.svg", journey())
+    write("toolbox.svg", toolbox())
     write("footer.svg", footer())
 
 

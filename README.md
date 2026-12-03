@@ -21,18 +21,7 @@ I test on real devices in the field, check the backend before the UI shows a num
 ### 🧰 Toolbox
 
 <p align="center">
-  <img src="https://skillicons.dev/icons?i=selenium,maven,java,postman,mysql,c,idea,git,github,ps,ai&perline=11" alt="Selenium, Maven, Java, Postman, MySQL, C, IntelliJ IDEA, Git, GitHub, Photoshop, Illustrator">
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Cucumber_BDD-23D96C?style=for-the-badge&logo=cucumber&logoColor=white" alt="Cucumber BDD">
-  <img src="https://img.shields.io/badge/TestNG-FF7F00?style=for-the-badge" alt="TestNG">
-  <img src="https://img.shields.io/badge/Appium-662CBC?style=for-the-badge&logo=appium&logoColor=white" alt="Appium">
-  <img src="https://img.shields.io/badge/JMeter-D22128?style=for-the-badge&logo=apachejmeter&logoColor=white" alt="JMeter">
-  <img src="https://img.shields.io/badge/Jira-0052CC?style=for-the-badge&logo=jira&logoColor=white" alt="Jira">
-  <img src="https://img.shields.io/badge/Apidog-F2557A?style=for-the-badge" alt="Apidog">
-  <img src="https://img.shields.io/badge/Hoppscotch-10B981?style=for-the-badge&logo=hoppscotch&logoColor=white" alt="Hoppscotch">
-  <img src="https://img.shields.io/badge/Stripe_test_mode-635BFF?style=for-the-badge&logo=stripe&logoColor=white" alt="Stripe test mode">
+  <img src="./assets/toolbox-v3.svg" alt="Toolbox. Automation: Selenium, Cucumber BDD, TestNG, Appium, Maven, Page Object Model. API: Postman, Apidog, Hoppscotch. Performance: JMeter. Tracking: Jira, GitHub, Stripe test mode. Languages: Java, C, SQL. Workspace: IntelliJ IDEA, Antigravity, Photoshop, Illustrator." width="100%">
 </p>
 
 ### 🎓 Certifications
