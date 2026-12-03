@@ -363,95 +363,6 @@ def journey():
     return svg(W, H, "Journey: Mansoura University engineering; DEPI testing intern 2024; Algoriza with AZM Squad QA intern 2025 (26 bugs); Pixbyte Software Test Engineer 2025 (342 bugs); Neop Software Test Engineer since November 2025 (832 bugs).", "".join(b), css)
 
 
-# ================================================================ icons (white, centred on 0,0, ~30px)
-def icon(kind, color=WHITE):
-    s = f'fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"'
-    if kind == "bug":
-        return (f'<g {s}><ellipse cx="0" cy="3" rx="8" ry="10"/><circle cx="0" cy="-9" r="4.5"/><path d="M0 -6 V13"/>'
-                '<path d="M-8 -1 L-14 -5M8 -1 L14 -5M-8 6 L-14 8M8 6 L14 8M-6 11 L-11 16M6 11 L11 16"/></g>')
-    if kind == "layers":
-        return f'<g {s}><path d="M0 -13 L14 -6 L0 1 L-14 -6Z"/><path d="M-14 1 L0 8 L14 1"/><path d="M-14 8 L0 15 L14 8"/></g>'
-    if kind == "target":
-        return f'<g {s}><circle r="12"/><circle r="5"/><path d="M0 -17V-12M0 12V17M-17 0H-12M12 0H17"/></g>'
-    if kind == "medal":
-        return f'<g {s}><circle cy="4" r="9"/><path d="M-6 -4 L-10 -15 H-3 L0 -8 L3 -15 H10 L6 -4"/><path d="M-3 4 l2 2 4 -4"/></g>'
-    if kind == "shield":
-        return f'<g {s}><path d="M0 -15 L12 -10 V0 C12 8 6 13 0 15 C-6 13 -12 8 -12 0 V-10Z"/><path d="M-5 0 l4 4 7 -8"/></g>'
-    if kind == "cap":
-        return f'<g {s}><path d="M-16 -4 L0 -11 L16 -4 L0 3Z"/><path d="M-9 0 V8 C-4 12 4 12 9 8 V0"/><path d="M16 -4 V6"/></g>'
-    if kind == "brush":
-        return (f'<g {s}><path d="M0 -14 C-10 -14 -15 -6 -15 1 C-15 9 -8 14 -1 14 C3 14 3 10 1 8 C-1 5 2 3 5 3 H9 C13 3 15 0 15 -3 C15 -9 8 -14 0 -14Z"/>'
-                f'<circle cx="-7" cy="-2" r="1.6" fill="{color}"/><circle cx="-1" cy="-8" r="1.6" fill="{color}"/><circle cx="7" cy="-6" r="1.6" fill="{color}"/></g>')
-    raise ValueError(kind)
-
-
-# ================================================================ numbers
-NUMBERS = [
-    ("830+", "bugs caught", "documented in Jira", "bug", CORAL, CORAL_SOFT),
-    ("490", "in one product", "SECU · 2 apps, 4 dashboards", "target", LILAC, LILAC_SOFT),
-    ("12", "products tested", "web · mobile · dashboards", "layers", SKY, SKY_SOFT),
-    ("2", "ISTQB certificates", "CTFL v4.0 · CT-MAT", "medal", GOLD, GOLD_SOFT),
-]
-
-
-def numbers():
-    W, H = 1200, 250
-    gap, pad = 20, 22
-    tw = (W - pad * 2 - gap * 3) / 4
-    css = ("@keyframes up{from{transform:translateY(14px)}}"
-           ".up{animation:up .7s ease-out both}") + ANIM
-    b = [
-        f'<rect width="{W}" height="{H}" rx="26" fill="{CREAM}"/>',
-        f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="25" fill="none" stroke="{SAND}" stroke-width="2"/>',
-    ]
-    for i, (n, lbl, sub, ic, col, soft) in enumerate(NUMBERS):
-        x = pad + i * (tw + gap)
-        g = [
-            f'<rect x="{x:.1f}" y="{pad}" width="{tw:.1f}" height="{H-pad*2}" rx="20" fill="{soft}"/>',
-            f'<g transform="translate({x+48:.1f} {pad+48})"><circle r="25" fill="{col}"/>{icon(ic)}</g>',
-            text(x + 26, pad + 140, n, "pb", 56, INK),
-            text(x + 28, pad + 170, lbl, "pm", 17, INK),
-            text(x + 28, pad + 194, sub, "pr", 13.5, INK_SOFT),
-        ]
-        b.append(f'<g class="up" style="animation-delay:{0.1+i*0.15:.2f}s">{"".join(g)}</g>')
-    label = "By the numbers: " + "; ".join(f"{n} {l} ({s})" for n, l, s, *_ in NUMBERS)
-    return svg(W, H, label, "".join(b), css)
-
-
-# ================================================================ case cards
-CASES = [
-    ("secu", "SECU Security", "Neop · 2026", "Workforce app for a guard company", "490", "Live map froze at 100+ check-ins", ["Mobile", "API", "Performance"], "shield", SKY, SKY_SOFT),
-    ("penguin", "Penguin LMS", "Pixbyte · 2025", "Payments, discounts, live classes", "160", "Coupon expired mid-checkout", ["Manual", "API"], "cap", LILAC, LILAC_SOFT),
-    ("dorra", "Dorra Print", "Pixbyte · 2025", "Canvas design editor, from scratch", "100", "Every tool, layer and shortcut", ["Manual", "UX"], "brush", CORAL, CORAL_SOFT),
-]
-
-
-def case(cid, title, org, sub, n, evidence, tags, ic, col, soft):
-    W, H = 390, 330
-    b = [
-        f'<defs><clipPath id="c"><rect width="{W}" height="{H}" rx="24"/></clipPath></defs>',
-        f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="{soft}"/>'
-        f'<circle cx="{W-20}" cy="20" r="90" fill="{WHITE}" fill-opacity=".45"/></g>',
-        f'<g transform="translate(54 58)"><circle r="28" fill="{col}"/>{icon(ic)}</g>',
-        text(W - 26, 64, org, "rm", 13, INK_SOFT, "end"),
-        text(26, 130, title, "pb", 30, INK),
-        text(26, 156, sub, "pr", 14.5, INK_SOFT),
-        text(24, 224, n, "pb", 56, col),
-        text(26 + width(n, "pb", 56) + 10, 224, "bugs found", "pm", 16, INK),
-    ]
-    ew = width(evidence, "pm", 13.5) + 50
-    b.append(f'<rect x="26" y="240" width="{ew:.1f}" height="32" rx="10" fill="{WHITE}"/>')
-    b.append(f'<g transform="translate(44 256) scale(.55)">{icon("bug", col)}</g>')
-    b.append(text(62, 261, evidence, "pm", 13.5, INK))
-    x = 26
-    for t in tags:
-        p, w = pill(x, 286, t, WHITE, INK_SOFT, "pr", 12.5, 28, 12)
-        b.append(p)
-        x += w + 8
-    b.append(sparkle(W - 40, 150, 9, col))
-    return svg(W, H, f"{title} ({org}): {sub}. {n} bugs found. Example: {evidence}.", "".join(b), ANIM)
-
-
 # ================================================================ footer
 def footer():
     W, H = 1200, 200
@@ -481,9 +392,6 @@ def main():
         old.unlink()
     write("hero.svg", hero())
     write("journey.svg", journey())
-    write("numbers.svg", numbers())
-    for c in CASES:
-        write(f"case-{c[0]}.svg", case(*c))
     write("footer.svg", footer())
 
 

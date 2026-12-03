@@ -35,25 +35,10 @@ I test on real devices in the field, check the backend before the UI shows a num
   <img src="https://img.shields.io/badge/Stripe_test_mode-635BFF?style=for-the-badge&logo=stripe&logoColor=white" alt="Stripe test mode">
 </p>
 
-### 🔎 Featured work
-
-<p align="center">
-  <a href="https://portfolio.maher.digital/"><img src="./assets/case-secu-v3.svg" alt="SECU Security: 490 bugs found. The live map froze at 100+ check-ins." width="32%"></a>
-  <a href="https://portfolio.maher.digital/"><img src="./assets/case-penguin-v3.svg" alt="Penguin LMS: 160 bugs found. A coupon expired mid-checkout." width="32%"></a>
-  <a href="https://portfolio.maher.digital/"><img src="./assets/case-dorra-v3.svg" alt="Dorra Print: 100 bugs found across every tool, layer and shortcut." width="32%"></a>
-</p>
-
-### 📊 By the numbers
-
-<p align="center">
-  <img src="./assets/numbers-v3.svg" alt="830+ bugs caught, 490 in one product, 12 products tested, 2 ISTQB certificates" width="100%">
-</p>
-
 ### 🎓 Certifications
 
 - 🏅 **ISTQB Certified Tester Foundation Level (CTFL) v4.0**, June 2025
 - 📱 **ISTQB Certified Tester Mobile Application Testing (CT-MAT)**, September 2025
-- 🧪 Nezam Academy Testing Bootcamp levels 1 to 3 (Manual, Agile, Mobile) and Java for Test Automation
 
 ### 💛 For the testing community
 
