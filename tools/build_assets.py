@@ -1,19 +1,19 @@
-"""Build the profile SVGs in ../assets.
+"""Build the profile SVGs in ../assets (bright "Daylight" style).
 
 GitHub shows README images through <img>, so SVGs cannot load web fonts.
-This script embeds trimmed copies of Anton and Roboto Mono (both open
+This script embeds trimmed copies of Poppins and Roboto Mono (both open
 licence) inside each SVG, measures text with the real font metrics, and
 writes every asset.
 
 Needs: pip install fonttools brotli
-Fonts: Anton-Regular.ttf and RobotoMono-VariableFont_wght.ttf, looked up in
-~/Library/Fonts unless FONT_DIR is set.
+Fonts: Poppins-Bold.ttf, Poppins-Medium.ttf, Poppins-Regular.ttf and
+RobotoMono-VariableFont_wght.ttf, looked up in ~/Library/Fonts unless
+FONT_DIR is set.
 
 Run:  python3 tools/build_assets.py
 """
 import base64
 import io
-import math
 import os
 from pathlib import Path
 
@@ -26,55 +26,61 @@ OUT = ROOT / "assets"
 FONT_DIR = Path(os.environ.get("FONT_DIR", Path.home() / "Library/Fonts"))
 
 # ---------------------------------------------------------------- palette
-VOID = "#060D16"
-NAVY = "#0D1B2B"
-PANEL = "#0B1826"
-LINE = "#1F4466"
-GOLD = "#D9C57E"
-GOLD_HOT = "#F4DE8E"
-RED = "#FF4D5E"
-CYAN = "#3FD0FF"
-GREEN = "#3DDC97"
-MUTED = "#7F95AB"
-WHITE = "#F5F7FA"
+CREAM = "#FBF6EC"
+SAND = "#F1E4C8"
+INK = "#132B44"
+INK_SOFT = "#4F6479"
+WHITE = "#FFFFFF"
+GOLD = "#F2B33D"
+GOLD_SOFT = "#FDEFC6"
+CORAL = "#FF7A6B"
+CORAL_SOFT = "#FFE3DE"
+SKY = "#4FA3E0"
+SKY_SOFT = "#DDEFFC"
+MINT = "#33C08F"
+MINT_SOFT = "#D7F4E8"
+LILAC = "#8E7CF0"
+LILAC_SOFT = "#EAE6FD"
+PEACH = "#FFA866"
+PEACH_SOFT = "#FFEBDB"
 
 # ---------------------------------------------------------------- fonts
-CHARS = "".join(chr(c) for c in range(32, 127)) + "·—–×"
+CHARS = "".join(chr(c) for c in range(32, 127)) + "·—–"
 
 
 def _load_fonts():
-    anton = TTFont(FONT_DIR / "Anton-Regular.ttf")
-    rm = {}
-    for w in (500, 700):
-        f = TTFont(FONT_DIR / "RobotoMono-VariableFont_wght.ttf")
-        rm[w] = instantiateVariableFont(f, {"wght": w})
-    return {"anton": anton, "rm": rm[500], "rmb": rm[700]}
+    fonts = {
+        "pb": TTFont(FONT_DIR / "Poppins-Bold.ttf"),
+        "pm": TTFont(FONT_DIR / "Poppins-Medium.ttf"),
+        "pr": TTFont(FONT_DIR / "Poppins-Regular.ttf"),
+    }
+    rm = TTFont(FONT_DIR / "RobotoMono-VariableFont_wght.ttf")
+    fonts["rm"] = instantiateVariableFont(rm, {"wght": 500})
+    return fonts
 
 
 FONTS = _load_fonts()
-FAMILY = {"anton": "Anton", "rm": "RM", "rmb": "RMB"}
+FAMILY = {"pb": "PB", "pm": "PM", "pr": "PR", "rm": "RM"}
+_FACE_CACHE = {}
 
 
-def _woff2_b64(font, text):
+def _woff2_b64(font, chars):
     buf = io.BytesIO()
     font.save(buf)
     buf.seek(0)
     f = TTFont(buf)
     opts = Options()
     opts.flavor = "woff2"
-    opts.layout_features = ["*"]
+    opts.layout_features = ["kern", "liga"]
     opts.name_IDs = []
     opts.notdef_outline = True
     sub = Subsetter(opts)
-    sub.populate(text=text)
+    sub.populate(text=chars)
     sub.subset(f)
     out = io.BytesIO()
     f.flavor = "woff2"
     f.save(out)
     return base64.b64encode(out.getvalue()).decode()
-
-
-_FACE_CACHE = {}
 
 
 def font_faces(used):
@@ -89,24 +95,24 @@ def font_faces(used):
     return "".join(css)
 
 
-def width(text, key, size):
+def width(t, key, size):
     f = FONTS[key]
     cmap = f.getBestCmap()
     hmtx = f["hmtx"]
-    upm = f["head"].unitsPerEm
     total = 0
-    for ch in text:
+    for ch in t:
         g = cmap.get(ord(ch))
         if g is None:
             raise ValueError(f"glyph {ch!r} missing in {key}")
         total += hmtx[g][0]
-    return total * size / upm
+    return total * size / f["head"].unitsPerEm
 
 
 BASE_CSS = (
-    ".a{font-family:'Anton',Impact,'Arial Narrow',sans-serif}"
-    ".m{font-family:'RM','SFMono-Regular',Menlo,Consolas,monospace}"
-    ".mb{font-family:'RMB','SFMono-Regular',Menlo,Consolas,monospace;font-weight:700}"
+    ".pb{font-family:'PB',Poppins,'Segoe UI',Arial,sans-serif;font-weight:700}"
+    ".pm{font-family:'PM',Poppins,'Segoe UI',Arial,sans-serif;font-weight:500}"
+    ".pr{font-family:'PR',Poppins,'Segoe UI',Arial,sans-serif}"
+    ".rm{font-family:'RM','SFMono-Regular',Menlo,Consolas,monospace;font-weight:500}"
     "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
 )
 
@@ -115,58 +121,11 @@ def esc(t):
     return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def svg(w, h, label, body, css="", fonts=("anton", "rm", "rmb")):
+def svg(w, h, label, body, css="", fonts=("pb", "pm", "pr", "rm")):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
         f'viewBox="0 0 {w} {h}" role="img" aria-label="{esc(label)}">\n'
         f"<style>{font_faces(fonts)}{BASE_CSS}{css}</style>\n{body}\n</svg>\n"
-    )
-
-
-def grid(w, h, step=40, color="#0E2033"):
-    return (
-        f'<defs><pattern id="grid" width="{step}" height="{step}" patternUnits="userSpaceOnUse">'
-        f'<path d="M{step} 0H0V{step}" fill="none" stroke="{color}" stroke-width="1"/></pattern></defs>'
-        f'<rect width="{w}" height="{h}" fill="url(#grid)"/>'
-    )
-
-
-def hud_corners(w, h, inset=22, size=26, color=GOLD, sw=3):
-    i, s = inset, size
-    paths = [
-        f"M{i} {i+s}V{i}H{i+s}",
-        f"M{w-i-s} {i}H{w-i}V{i+s}",
-        f"M{i} {h-i-s}V{h-i}H{i+s}",
-        f"M{w-i-s} {h-i}H{w-i}V{h-i-s}",
-    ]
-    return "".join(
-        f'<path d="{p}" fill="none" stroke="{color}" stroke-width="{sw}"/>' for p in paths
-    )
-
-
-def beetle(cx, cy, s=1.0, stroke=WHITE, sw=3):
-    # drawn around (0,0), body ~ 60 wide x 150 tall
-    parts = [
-        "M-12 -50 C-20 -68 -34 -76 -48 -74",
-        "M12 -50 C20 -68 34 -76 48 -74",
-        "M0 -53 m-16 0 a16 13 0 1 0 32 0 a16 13 0 1 0 -32 0",
-        "M0 -14 m-30 0 a30 15 0 1 0 60 0 a30 15 0 1 0 -60 0",
-        "M0 0 C-38 2 -46 36 -34 62 C-24 82 -8 88 0 88 C8 88 24 82 34 62 C46 36 38 2 0 0 Z",
-        "M0 2 L0 86",
-        "M-28 -14 L-54 -24 L-68 -40",
-        "M28 -14 L54 -24 L68 -40",
-        "M-32 26 L-62 28 L-78 16",
-        "M32 26 L62 28 L78 16",
-        "M-28 58 L-54 72 L-64 92",
-        "M28 58 L54 72 L64 92",
-    ]
-    d = " ".join(parts)
-    return (
-        f'<g transform="translate({cx} {cy}) scale({s})">'
-        f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{sw/s:.2f}" '
-        f'stroke-linecap="round" stroke-linejoin="round"/>'
-        f'<g fill="{GOLD}"><circle cx="-16" cy="32" r="4"/><circle cx="16" cy="32" r="4"/>'
-        f'<circle cx="-12" cy="60" r="3"/><circle cx="12" cy="60" r="3"/></g></g>'
     )
 
 
@@ -175,455 +134,340 @@ def text(x, y, t, cls, size, fill, anchor="start", extra=""):
     return f'<text x="{x:.1f}" y="{y:.1f}" class="{cls}" font-size="{size}" fill="{fill}"{a}{extra}>{esc(t)}</text>'
 
 
+def pill(x, y, label, bg, fg, cls="pm", size=15, h=34, pad=16, stroke=None):
+    w = width(label, cls, size) + pad * 2
+    s = f' stroke="{stroke}" stroke-width="1.5"' if stroke else ""
+    return (
+        f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h}" rx="{h/2}" fill="{bg}"{s}/>'
+        + text(x + w / 2, y + h / 2 + size * 0.36, label, cls, size, fg, "middle")
+    ), w
+
+
+def dots(pid, color, step=26, r=1.6, opacity=1):
+    return (
+        f'<pattern id="{pid}" width="{step}" height="{step}" patternUnits="userSpaceOnUse">'
+        f'<circle cx="3" cy="3" r="{r}" fill="{color}" fill-opacity="{opacity}"/></pattern>'
+    )
+
+
+def sparkle(x, y, s, color, delay=0):
+    k = s * 0.15
+    d = (f"M0 -{s} C{k} -{k} {k} -{k} {s} 0 C{k} {k} {k} {k} 0 {s} "
+         f"C-{k} {k} -{k} {k} -{s} 0 C-{k} -{k} -{k} -{k} 0 -{s}Z")
+    return f'<g transform="translate({x:.1f} {y:.1f})"><path class="tw" style="animation-delay:{delay}s" d="{d}" fill="{color}"/></g>'
+
+
+def cute_bug(cx, cy, s=1.0, body=CORAL):
+    """A friendly ladybug-ish beetle, top view, ~ 100 x 120 at s=1."""
+    return (
+        f'<g transform="translate({cx} {cy}) scale({s})">'
+        f'<g fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round">'
+        '<path class="ant" d="M-10 -44 C-16 -60 -26 -66 -34 -64"/>'
+        '<path class="ant" d="M10 -44 C16 -60 26 -66 34 -64"/>'
+        '<path d="M-30 -6 L-48 -14"/><path d="M30 -6 L48 -14"/>'
+        '<path d="M-34 14 L-52 16"/><path d="M34 14 L52 16"/>'
+        '<path d="M-30 34 L-46 46"/><path d="M30 34 L46 46"/></g>'
+        f'<circle cx="-34" cy="-64" r="5" fill="{INK}"/><circle cx="34" cy="-64" r="5" fill="{INK}"/>'
+        f'<ellipse cx="0" cy="12" rx="38" ry="42" fill="{body}"/>'
+        f'<path d="M0 -26 V52" stroke="{INK}" stroke-width="3" stroke-opacity=".35"/>'
+        f'<circle cx="-16" cy="6" r="6" fill="{INK}" fill-opacity=".85"/><circle cx="16" cy="6" r="6" fill="{INK}" fill-opacity=".85"/>'
+        f'<circle cx="-14" cy="32" r="5" fill="{INK}" fill-opacity=".85"/><circle cx="14" cy="32" r="5" fill="{INK}" fill-opacity=".85"/>'
+        f'<ellipse cx="0" cy="-30" rx="24" ry="20" fill="{INK}"/>'
+        f'<g class="blink"><circle cx="-9" cy="-34" r="6.5" fill="{WHITE}"/><circle cx="9" cy="-34" r="6.5" fill="{WHITE}"/>'
+        f'<circle cx="-8" cy="-33" r="3" fill="{INK}"/><circle cx="10" cy="-33" r="3" fill="{INK}"/></g>'
+        f'<path d="M-7 -22 Q0 -16 7 -22" fill="none" stroke="{WHITE}" stroke-width="2.5" stroke-linecap="round"/>'
+        "</g>"
+    )
+
+
+ANIM = (
+    "@keyframes tw{0%,100%{transform:scale(.6);opacity:.55}50%{transform:scale(1.1);opacity:1}}"
+    ".tw{animation:tw 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}"
+    "@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}"
+    ".blink{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}"
+    "@keyframes ant{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}"
+    ".ant{animation:ant 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom center}"
+    "@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}"
+    ".bob{animation:bob 3.2s ease-in-out infinite}"
+    "@keyframes steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-14px)}}"
+    ".steam{animation:steam 2.4s ease-out infinite}"
+)
+
+
 def write(name, content):
     (OUT / name).write_text(content)
-    print(f"{name:24} {len(content)/1024:6.1f} KB")
+    print(f"{name:22} {len(content)/1024:6.1f} KB")
 
 
 # ================================================================ hero
 def hero():
-    W, H = 1200, 600
-    cx, cy = 905, 318
-    css = (
-        ".spin{animation:spin 24s linear infinite;transform-origin:%dpx %dpx}"
-        ".sweep{animation:spin 5s linear infinite;transform-origin:%dpx %dpx}"
-        ".lock{animation:lock 2.4s ease-in-out infinite;transform-origin:%dpx %dpx}"
-        ".blink{animation:blink 1.2s steps(1) infinite}"
-        ".gr{animation:gr 5s steps(1) infinite}.gc{animation:gc 5s steps(1) infinite}"
-        ".rise{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}"
-        ".d1{animation-delay:.1s}.d2{animation-delay:.25s}.d3{animation-delay:.45s}.d4{animation-delay:.65s}"
-        "@keyframes spin{to{transform:rotate(360deg)}}"
-        "@keyframes lock{0%%,100%%{transform:scale(1)}50%%{transform:scale(1.08)}}"
-        "@keyframes blink{50%%{opacity:0}}"
-        "@keyframes gr{0%%,88%%{opacity:0;transform:translate(0,0)}89%%{opacity:.9;transform:translate(-7px,2px)}"
-        "92%%{opacity:.9;transform:translate(5px,-3px)}94%%{opacity:0}}"
-        "@keyframes gc{0%%,88%%{opacity:0;transform:translate(0,0)}89%%{opacity:.9;transform:translate(7px,-2px)}"
-        "92%%{opacity:.9;transform:translate(-5px,3px)}94%%{opacity:0}}"
-        "@keyframes rise{from{opacity:0;transform:translateY(24px)}}"
-    ) % (cx, cy, cx, cy, cx, cy)
+    W, H = 1200, 470
+    b = [
+        "<defs>",
+        f'<clipPath id="card"><rect width="{W}" height="{H}" rx="28"/></clipPath>',
+        dots("dt", "#E7D7B4"),
+        f'<linearGradient id="nm" x1="0" x2="1"><stop offset="0" stop-color="{CORAL}"/><stop offset="1" stop-color="{GOLD}"/></linearGradient>',
+        "</defs>",
+        '<g clip-path="url(#card)">',
+        f'<rect width="{W}" height="{H}" fill="{CREAM}"/>',
+        f'<rect width="{W}" height="{H}" fill="url(#dt)"/>',
+        f'<circle cx="1000" cy="110" r="170" fill="{SKY_SOFT}"/>',
+        f'<circle cx="700" cy="470" r="130" fill="{CORAL_SOFT}"/>',
+        f'<circle cx="1180" cy="440" r="110" fill="{MINT_SOFT}"/>',
+        f'<circle cx="40" cy="20" r="90" fill="{GOLD_SOFT}"/>',
+    ]
 
-    ticks = []
-    for deg in range(0, 360, 6):
-        r1 = 196 if deg % 30 else 184
-        a = math.radians(deg)
-        ticks.append(
-            f'<line x1="{cx+r1*math.cos(a):.1f}" y1="{cy+r1*math.sin(a):.1f}" '
-            f'x2="{cx+204*math.cos(a):.1f}" y2="{cy+204*math.sin(a):.1f}" '
-            f'stroke="{GOLD if deg % 30 == 0 else LINE}" stroke-width="{2 if deg % 30 == 0 else 1.5}"/>'
-        )
-    wedge_a = math.radians(-50)
-    sweep = (
-        f'<path class="sweep" d="M{cx} {cy} L{cx+196} {cy} '
-        f'A196 196 0 0 0 {cx+196*math.cos(wedge_a):.1f} {cy+196*math.sin(wedge_a):.1f} Z" fill="url(#sw)"/>'
-    )
-
-    name_size = 158
-    b = []
-    b.append(f'<rect width="{W}" height="{H}" rx="26" fill="{VOID}"/>')
-    b.append(
-        '<defs>'
-        f'<radialGradient id="glow" cx="{cx/W:.3f}" cy="{cy/H:.3f}" r="0.42">'
-        f'<stop offset="0" stop-color="{GOLD}" stop-opacity=".30"/>'
-        f'<stop offset=".55" stop-color="{GOLD}" stop-opacity=".06"/>'
-        f'<stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>'
-        f'<linearGradient id="sw" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="{GOLD}" stop-opacity=".45"/>'
-        f'<stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></linearGradient>'
-        '<filter id="neon" x="-20%" y="-40%" width="140%" height="180%">'
-        '<feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/>'
-        '<feMergeNode in="SourceGraphic"/></feMerge></filter>'
-        f'<clipPath id="card"><rect width="{W}" height="{H}" rx="26"/></clipPath>'
-        '</defs>'
-    )
-    b.append('<g clip-path="url(#card)">')
-    b.append(grid(W, H))
-    b.append(f'<rect width="{W}" height="{H}" fill="url(#glow)"/>')
-    b.append("</g>")
-    b.append(hud_corners(W, H))
-
-    # top bar
-    b.append(f'<circle class="blink" cx="70" cy="62" r="6" fill="{RED}"/>')
-    b.append(text(86, 67, "REC  ·  QA SESSION 2026  ·  MANSOURA, EG", "m", 15, MUTED))
-    b.append(text(W - 64, 67, "SOFTWARE TEST ENGINEER @ NEOP", "mb", 15, GOLD, "end"))
-    b.append(f'<line x1="56" y1="90" x2="{W-56}" y2="90" stroke="{LINE}" stroke-width="1.5"/>')
-
-    # name
-    b.append(f'<g class="rise d1">{text(66, 150, "// HELLO, I AM", "mb", 20, GOLD)}</g>')
-    y1, y2 = 300, 456
-    b.append('<g class="rise d2">')
-    b.append(f'<g class="gr">{text(62, y1, "MAHMOUD", "a", name_size, RED)}</g>')
-    b.append(f'<g class="gc">{text(62, y1, "MAHMOUD", "a", name_size, CYAN)}</g>')
-    b.append(text(62, y1, "MAHMOUD", "a", name_size, WHITE))
-    b.append("</g>")
-    b.append(f'<g class="rise d3"><g filter="url(#neon)">{text(62, y2, "MAHER", "a", name_size, GOLD)}</g></g>')
-    maher_w = width("MAHER", "anton", name_size)
-    b.append(
-        f'<g class="rise d3"><rect x="{62+maher_w+16:.0f}" y="{y2-112}" width="14" height="112" fill="{GOLD}" class="blink"/></g>'
-    )
-
-    b.append('<g class="rise d4">')
-    b.append(text(66, 510, "I break software on purpose,", "m", 22, WHITE))
-    b.append(text(66, 542, "so your users never do.", "mb", 22, GOLD))
-    b.append("</g>")
-
-    # reticle
-    b.append(f'<circle cx="{cx}" cy="{cy}" r="204" fill="{NAVY}" fill-opacity=".55"/>')
-    b.append("".join(ticks))
-    b.append(sweep)
-    b.append(f'<circle cx="{cx}" cy="{cy}" r="150" fill="none" stroke="{GOLD}" stroke-width="2" stroke-dasharray="10 14" class="spin"/>')
-    b.append(f'<circle cx="{cx}" cy="{cy}" r="108" fill="none" stroke="{LINE}" stroke-width="1.5"/>')
-    for x1, y1_, x2, y2_ in (
-        (cx - 240, cy, cx - 120, cy), (cx + 120, cy, cx + 240, cy),
-        (cx, cy - 240, cx, cy - 120), (cx, cy + 120, cx, cy + 240),
+    # ---- left text
+    b.append(text(72, 118, "// hello, i'm", "rm", 20, CORAL))
+    b.append(text(68, 206, "Mahmoud", "pb", 86, INK))
+    b.append(text(68, 300, "Maher", "pb", 86, "url(#nm)"))
+    mw = width("Maher", "pb", 86)
+    b.append(sparkle(68 + mw + 30, 236, 16, GOLD))
+    b.append(sparkle(68 + mw + 58, 270, 9, CORAL, 0.8))
+    b.append(text(72, 350, "Software Test Engineer at Neop", "pm", 24, INK_SOFT))
+    x, y = 72, 380
+    for label, bg, fg in (
+        ("Manual", SKY_SOFT, "#1D6FB0"), ("API", MINT_SOFT, "#16855F"),
+        ("Mobile", LILAC_SOFT, "#5A47C9"), ("Performance", CORAL_SOFT, "#C9473A"),
+        ("Automation", GOLD_SOFT, "#9A6A00"),
     ):
-        b.append(f'<line x1="{x1}" y1="{y1_}" x2="{x2}" y2="{y2_}" stroke="{GOLD}" stroke-width="1.5" stroke-opacity=".7"/>')
-    b.append(beetle(cx, cy - 6, 0.95))
-    b.append(f'<circle cx="{cx}" cy="{cy+24}" r="7" fill="{RED}" stroke="{VOID}" stroke-width="2"/>')
-    s = 74
-    lock = "".join(
-        f'<path d="{d}" fill="none" stroke="{RED}" stroke-width="3"/>'
-        for d in (
-            f"M{cx-s} {cy-s+22}V{cy-s}H{cx-s+22}", f"M{cx+s-22} {cy-s}H{cx+s}V{cy-s+22}",
-            f"M{cx-s} {cy+s-22}V{cy+s}H{cx-s+22}", f"M{cx+s-22} {cy+s}H{cx+s}V{cy+s-22}",
-        )
+        p, w = pill(x, y, label, bg, fg, size=15, h=34)
+        if x + w > 640:
+            x, y = 72, y + 44
+            p, w = pill(x, y, label, bg, fg, size=15, h=34)
+        b.append(p)
+        x += w + 10
+
+    # ---- scene: sticky notes
+    b.append(
+        f'<g transform="translate(690 70) rotate(-7)"><rect width="128" height="118" rx="6" fill="#FFE27A"/>'
+        f'<rect x="44" y="-10" width="40" height="18" rx="3" fill="{WHITE}" fill-opacity=".7"/>'
+        + text(64, 62, "830+", "pb", 34, INK, "middle")
+        + text(64, 90, "bugs found", "pm", 15, INK_SOFT, "middle")
+        + "</g>"
     )
-    b.append(f'<g class="lock">{lock}</g>')
-
-    # callouts
-    chip1 = "SEVERITY: CRITICAL"
-    w1 = width(chip1, "rmb", 14) + 28
-    b.append(f'<path d="M{cx+s} {cy-s} L{cx+120} {cy-150} H{W-60-w1:.0f}" fill="none" stroke="{RED}" stroke-width="1.5"/>')
-    b.append(f'<rect x="{W-60-w1:.0f}" y="{cy-168}" width="{w1:.0f}" height="34" rx="4" fill="{RED}"/>')
-    b.append(text(W - 60 - w1 / 2, cy - 145, chip1, "mb", 14, VOID, "middle"))
-    chip2 = "STATUS: CAUGHT"
-    w2 = width(chip2, "rmb", 14) + 28
-    b.append(f'<path d="M{cx+s} {cy+s} L{cx+120} {cy+170} H{W-60-w2:.0f}" fill="none" stroke="{GREEN}" stroke-width="1.5"/>')
-    b.append(f'<rect x="{W-60-w2:.0f}" y="{cy+153}" width="{w2:.0f}" height="34" rx="4" fill="none" stroke="{GREEN}" stroke-width="2"/>')
-    b.append(text(W - 60 - w2 / 2, cy + 176, chip2, "mb", 14, GREEN, "middle"))
-    b.append(text(cx - 204, cy + 236, "BUG #832  ·  LOCKED", "m", 13, MUTED))
-
-    return svg(W, H, "Hello, I am Mahmoud Maher. Software Test Engineer at Neop. I break software on purpose, so your users never do.", "".join(b), css)
-
-
-# ================================================================ ticker
-TICKER_ITEMS = [
-    "LIVE MAP FROZE AT 100+ CHECK-INS",
-    "COUPON EXPIRED MID-CHECKOUT",
-    "COINS DEDUCTED, NOTHING REDEEMED",
-    "TWO DISCOUNT RULES COLLIDED",
-    "GEOFENCE CHECK-IN FROM THE WRONG ZONE",
-    "MISLEADING ERROR MESSAGES",
-]
-
-
-def ticker():
-    W, H = 1200, 64
-    size = 30
-    gap = 70
-    parts, x = [], 0.0
-    for item in TICKER_ITEMS:
-        parts.append(text(x, 44, item, "a", size, VOID))
-        x += width(item, "anton", size) + gap / 2
-        parts.append(f'<rect x="{x-9:.1f}" y="23" width="14" height="14" fill="{RED}" transform="rotate(45 {x-2:.1f} 30)"/>')
-        x += gap / 2
-    seq_w = x
-    seq = "".join(parts)
-    dur = seq_w / 70
-    css = (
-        "@keyframes mq{to{transform:translateX(-%.1fpx)}}"
-        ".mq{animation:mq %.1fs linear infinite}"
-    ) % (seq_w, dur)
-    copies = math.ceil(W / seq_w) + 1
-    body = (
-        f'<defs><clipPath id="c"><rect width="{W}" height="{H}" rx="14"/></clipPath></defs>'
-        f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="{GOLD}"/>'
-        f'<g class="mq">'
-        + "".join(f'<g transform="translate({20+i*seq_w:.1f} 0)">{seq}</g>' for i in range(copies))
-        + "</g></g>"
+    b.append(
+        f'<g transform="translate(1040 58) rotate(6)"><rect width="112" height="104" rx="6" fill="#FFC6D3"/>'
+        f'<rect x="36" y="-10" width="40" height="18" rx="3" fill="{WHITE}" fill-opacity=".7"/>'
+        + text(56, 52, "ISTQB", "pb", 24, INK, "middle")
+        + text(56, 78, "x2 certified", "pm", 14, INK_SOFT, "middle")
+        + "</g>"
     )
-    return svg(W, H, "Bugs I caught: " + "; ".join(TICKER_ITEMS), body, css, fonts=("anton",))
-
-
-# ================================================================ section header
-def header(num, title, sub):
-    W, H = 1200, 96
-    b = [
-        f'<rect width="{W}" height="{H}" rx="14" fill="{VOID}"/>',
-        text(34, 72, num, "a", 60, "none", extra=f' stroke="{GOLD}" stroke-width="1.6"'),
-    ]
-    nx = 34 + width(num, "anton", 60) + 22
-    b.append(text(nx, 70, title, "a", 46, WHITE))
-    tx = nx + width(title, "anton", 46) + 24
-    b.append(f'<rect x="{tx:.0f}" y="44" width="{W-34-tx-width(sub, "rm", 14)-20:.0f}" height="3" fill="{LINE}"/>')
-    b.append(f'<rect x="{tx:.0f}" y="44" width="60" height="3" fill="{GOLD}"/>')
-    b.append(text(W - 34, 51, sub, "m", 14, MUTED, "end"))
-    return svg(W, H, f"{num} {title}", "".join(b), fonts=("anton", "rm"))
-
-
-# ================================================================ terminal
-TERMINAL = [
-    ("cmd", "whoami"),
-    ("out", WHITE, "Mahmoud Maher, Software Test Engineer @ Neop"),
-    ("cmd", "cat scope.txt"),
-    ("out", WHITE, "web · mobile · api · performance · automation"),
-    ("cmd", "./hunt --since 2024"),
-    ("tag", GREEN, "[PASS]", "12 products tested, from LMS to guard management"),
-    ("tag", GREEN, "[PASS]", "ISTQB CTFL v4.0 + CT-MAT certified"),
-    ("tag", RED, "[FAIL]", "832 bugs caught before users ever saw them"),
-    ("cmd", "echo $MOTTO"),
-    ("out", GOLD, '"I break it on purpose, so your users never do."'),
-    ("cursor",),
-]
-
-
-def terminal():
-    W = 1200
-    top, step = 118, 32
-    H = top + step * (len(TERMINAL) - 1) + 54
-    css = (
-        "@keyframes in{from{opacity:0;transform:translateX(-10px)}}"
-        ".ln{animation:in .35s ease-out both}"
-        "@keyframes blink{50%{opacity:0}}.blink{animation:blink 1s steps(1) infinite}"
-    )
-    b = [
-        f'<rect width="{W}" height="{H}" rx="18" fill="{PANEL}" stroke="{LINE}" stroke-width="2"/>',
-        f'<path d="M0 18a18 18 0 0 1 18-18h{W-36}a18 18 0 0 1 18 18v38H0z" fill="{VOID}"/>',
-        f'<circle cx="34" cy="28" r="8" fill="{RED}"/><circle cx="60" cy="28" r="8" fill="{GOLD}"/><circle cx="86" cy="28" r="8" fill="{GREEN}"/>',
-        text(W / 2, 34, "mahmoud@qa: ~/neop", "m", 15, MUTED, "middle"),
-    ]
-    x0 = 44
-    for i, row in enumerate(TERMINAL):
-        y = top + i * step
-        delay = f' style="animation-delay:{0.3 + i*0.32:.2f}s"'
-        if row[0] == "cmd":
-            inner = text(x0, y, "$", "mb", 20, GOLD) + text(x0 + 26, y, row[1], "mb", 20, WHITE)
-        elif row[0] == "out":
-            inner = text(x0 + 26, y, row[2], "m", 19, row[1])
-        elif row[0] == "tag":
-            inner = text(x0 + 26, y, row[2], "mb", 19, row[1]) + text(
-                x0 + 26 + width(row[2] + " ", "rmb", 19), y, row[3], "m", 19, WHITE
-            )
+    # desk
+    b.append('<rect x="640" y="372" width="540" height="20" rx="10" fill="#E5C996"/>')
+    b.append('<rect x="676" y="390" width="16" height="90" rx="6" fill="#D4B47C"/><rect x="1120" y="390" width="16" height="90" rx="6" fill="#D4B47C"/>')
+    # monitor
+    mx, my, mw_, mh = 800, 150, 290, 196
+    b.append(f'<rect x="{mx+128}" y="{my+mh-4}" width="34" height="34" fill="{INK}"/><rect x="{mx+95}" y="{my+mh+26}" width="100" height="12" rx="6" fill="{INK}"/>')
+    b.append(f'<rect x="{mx}" y="{my}" width="{mw_}" height="{mh}" rx="16" fill="{INK}"/>')
+    b.append(f'<rect x="{mx+12}" y="{my+12}" width="{mw_-24}" height="{mh-24}" rx="9" fill="#F7FAFE"/>')
+    b.append(f'<circle cx="{mx+30}" cy="{my+30}" r="5" fill="{CORAL}"/><circle cx="{mx+46}" cy="{my+30}" r="5" fill="{GOLD}"/><circle cx="{mx+62}" cy="{my+30}" r="5" fill="{MINT}"/>')
+    b.append(text(mx + mw_ - 26, my + 35, "test run", "rm", 12, INK_SOFT, "end"))
+    for i in range(4):
+        ry = my + 54 + i * 30
+        if i == 2:
+            b.append(f'<rect x="{mx+20}" y="{ry-4}" width="{mw_-40}" height="28" rx="8" fill="{CORAL_SOFT}"/>')
+            b.append(f'<circle cx="{mx+36}" cy="{ry+10}" r="9" fill="{CORAL}"/>')
+            b.append(f'<path d="M{mx+32} {ry+6}l8 8m0-8l-8 8" stroke="{WHITE}" stroke-width="2.5" stroke-linecap="round"/>')
+            b.append(f'<rect x="{mx+54}" y="{ry+5}" width="110" height="9" rx="4.5" fill="{CORAL}" fill-opacity=".55"/>')
+            b.append(text(mx + mw_ - 30, ry + 15, "BUG", "rm", 12, "#C9473A", "end"))
         else:
-            inner = text(x0, y, "$", "mb", 20, GOLD) + f'<rect class="blink" x="{x0+26}" y="{y-18}" width="12" height="22" fill="{GOLD}"/>'
-        b.append(f'<g class="ln"{delay}>{inner}</g>')
-    label = "Terminal. whoami: Mahmoud Maher, Software Test Engineer at Neop. Scope: web, mobile, API, performance, automation. 12 products tested. ISTQB CTFL v4.0 and CT-MAT certified. 832 bugs caught before users saw them. Motto: I break it on purpose, so your users never do."
-    return svg(W, H, label, "".join(b), css)
+            b.append(f'<circle cx="{mx+36}" cy="{ry+10}" r="9" fill="{MINT}"/>')
+            b.append(f'<path d="M{mx+31} {ry+10}l4 4 7-8" fill="none" stroke="{WHITE}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>')
+            b.append(f'<rect x="{mx+54}" y="{ry+5}" width="{150 - i*18}" height="9" rx="4.5" fill="#D5DFEA"/>')
+    # magnifier over the bug row
+    gx, gy = mx + 205, my + 124
+    b.append(
+        f'<g class="bob"><line x1="{gx+28}" y1="{gy+28}" x2="{gx+66}" y2="{gy+66}" stroke="{GOLD}" stroke-width="12" stroke-linecap="round"/>'
+        f'<circle cx="{gx}" cy="{gy}" r="36" fill="{WHITE}" fill-opacity=".35" stroke="{GOLD}" stroke-width="9"/>'
+        f'<path d="M{gx-18} {gy-14} a22 22 0 0 1 14 -10" fill="none" stroke="{WHITE}" stroke-width="4" stroke-linecap="round"/></g>'
+    )
+    # mug
+    b.append(
+        f'<rect x="700" y="318" width="48" height="54" rx="9" fill="{SKY}"/>'
+        f'<path d="M748 332 h8 a12 12 0 0 1 0 24 h-8" fill="none" stroke="{SKY}" stroke-width="6"/>'
+        f'<g fill="none" stroke="{INK_SOFT}" stroke-width="3" stroke-linecap="round" stroke-opacity=".6">'
+        '<path class="steam" d="M714 306 q-6 -8 0 -16 q6 -8 0 -16"/>'
+        '<path class="steam" style="animation-delay:.8s" d="M732 306 q-6 -8 0 -16 q6 -8 0 -16"/></g>'
+    )
+    # plant
+    b.append(
+        f'<ellipse cx="1132" cy="300" rx="14" ry="34" fill="{MINT}" transform="rotate(-28 1132 330)"/>'
+        '<ellipse cx="1150" cy="296" rx="13" ry="36" fill="#2BA97C" transform="rotate(10 1150 330)"/>'
+        f'<ellipse cx="1166" cy="306" rx="12" ry="30" fill="{MINT}" transform="rotate(38 1166 334)"/>'
+        f'<path d="M1124 330 h52 l-7 42 h-38 z" fill="{PEACH}"/>'
+    )
+    # cute bug on the desk
+    b.append(cute_bug(785, 340, 0.42))
+    # sparkles
+    b.append(sparkle(660, 230, 10, SKY, 0.3))
+    b.append(sparkle(1150, 210, 12, GOLD, 1.1))
+    b.append(sparkle(960, 120, 8, CORAL, 1.7))
+    b.append("</g>")
+    return svg(W, H, "Hello, I'm Mahmoud Maher, Software Test Engineer at Neop. Manual, API, mobile, performance and automation testing. 830+ bugs found, ISTQB certified twice.", "".join(b), ANIM)
 
 
 # ================================================================ journey
 ROUTE = [
-    ("UNI", "MANSOURA", "B.Sc. Electronics & Comm.", "ENGINEERING", 0, "where it started"),
-    ("04/24 – 10/24", "DEPI", "Software Testing Intern", "", 0, "selenium · bdd"),
-    ("07/25 – 09/25", "ALGORIZA", "QA Intern · AZM Squad", "", 26, "+26 bugs"),
-    ("05/25 – 10/25", "PIXBYTE", "Software Test Engineer", "", 342, "+316 bugs"),
-    ("11/25 – NOW", "NEOP", "Software Test Engineer", "", 832, "+490 bugs"),
+    ("Engineering", "Mansoura Uni", "B.Sc. Electronics & Comm.", "where it started", LILAC, LILAC_SOFT),
+    ("04/24 – 10/24", "DEPI", "Software Testing Intern", "Selenium · BDD", SKY, SKY_SOFT),
+    ("07/25 – 09/25", "Algoriza", "QA Intern · AZM Squad", "26 bugs", MINT, MINT_SOFT),
+    ("05/25 – 10/25", "Pixbyte", "Software Test Engineer", "342 bugs", PEACH, PEACH_SOFT),
+    ("11/25 – Now", "Neop", "Software Test Engineer", "832 bugs", GOLD, GOLD_SOFT),
 ]
 
 
 def journey():
-    W, H = 1200, 480
+    W, H = 1200, 350
     xs = [130, 365, 600, 835, 1070]
-    base, maxh = 252, 128
-    track_y = 290
+    ty = 190
     css = (
-        "@keyframes grow{from{transform:scaleY(0)}}"
-        "@keyframes fade{from{opacity:0;transform:translateY(10px)}}"
+        "@keyframes pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}"
+        f".pulse{{animation:pulse 2.2s ease-out infinite;transform-origin:{xs[-1]}px {ty}px}}"
         "@keyframes draw{from{stroke-dashoffset:940}}"
-        "@keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(3);opacity:0}}"
-        ".bar{animation:grow 1s cubic-bezier(.2,.8,.2,1) both}"
-        ".fd{animation:fade .6s ease-out both}"
-        ".trk{stroke-dasharray:940;animation:draw 2.2s cubic-bezier(.4,0,.2,1) both}"
-        f".pulse{{animation:pulse 2s ease-out infinite;transform-origin:{xs[-1]}px {track_y}px}}"
-    )
+        ".trk{stroke-dasharray:940;animation:draw 2s ease-out both}"
+    ) + ANIM
     b = [
-        f'<defs><clipPath id="c"><rect width="{W}" height="{H}" rx="22"/></clipPath>'
-        f'<linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{GOLD_HOT}"/>'
-        f'<stop offset="1" stop-color="{GOLD}" stop-opacity=".25"/></linearGradient>'
-        f'<linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{LINE}"/>'
-        f'<stop offset="1" stop-color="{LINE}" stop-opacity=".2"/></linearGradient>'
-        '<filter id="neon" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10" result="b"/>'
-        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>',
-        f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="{VOID}"/>{grid(W, H)}</g>',
-        text(40, 50, "BUGS CAUGHT, RUNNING TOTAL", "mb", 14, GOLD),
-        text(W - 40, 50, "2024 — NOW", "m", 14, MUTED, "end"),
+        "<defs>",
+        '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2D6CB4"/><stop offset="1" stop-color="#55B0EC"/></linearGradient>',
+        dots("dt", WHITE, 26, 1.5, 0.14),
+        f'<clipPath id="c"><rect width="{W}" height="{H}" rx="26"/></clipPath>',
+        "</defs>",
+        f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="url(#bg)"/><rect width="{W}" height="{H}" fill="url(#dt)"/>'
+        f'<circle cx="1140" cy="20" r="120" fill="{WHITE}" fill-opacity=".08"/><circle cx="40" cy="340" r="90" fill="{WHITE}" fill-opacity=".07"/></g>',
+        text(56, 72, "Journey", "pb", 36, WHITE),
+        text(58, 102, "// from the first test case to 832 bugs caught", "rm", 15, "#FFE7A3"),
+        sparkle(56 + width("Journey", "pb", 36) + 22, 50, 11, "#FFE7A3"),
+        f'<line x1="{xs[0]}" y1="{ty}" x2="{xs[-1]}" y2="{ty}" stroke="{WHITE}" stroke-opacity=".3" stroke-width="5" stroke-linecap="round"/>',
+        f'<line class="trk" x1="{xs[0]}" y1="{ty}" x2="{xs[-1]}" y2="{ty}" stroke="{WHITE}" stroke-width="5" stroke-linecap="round"/>',
     ]
-    for i, (date, org, role, _, total, note) in enumerate(ROUTE):
-        x = xs[i]
-        h = max(6, maxh * total / 832)
-        last = i == len(ROUTE) - 1
-        fill = "url(#bg1)" if total else "url(#bg2)"
-        bar = f'<rect x="{x-40}" y="{base-h:.1f}" width="80" height="{h:.1f}" fill="{fill}"/>'
-        if last:
-            bar = f'<g filter="url(#neon)">{bar}</g>'
-        b.append(
-            f'<g class="bar" style="transform-origin:{x}px {base}px;animation-delay:{0.4+i*0.25:.2f}s">{bar}</g>'
-        )
-        num = f"{total}"
-        b.append(
-            f'<g class="fd" style="animation-delay:{0.9+i*0.25:.2f}s">'
-            + text(x, base - h - 14, num, "a", 44 if last else 34, GOLD_HOT if last else (WHITE if total else MUTED), "middle")
-            + "</g>"
-        )
-    b.append(f'<line x1="{xs[0]}" y1="{track_y}" x2="{xs[-1]}" y2="{track_y}" stroke="{LINE}" stroke-width="4"/>')
-    b.append(f'<line class="trk" x1="{xs[0]}" y1="{track_y}" x2="{xs[-1]}" y2="{track_y}" stroke="{GOLD}" stroke-width="4"/>')
-    for i, (date, org, role, _, total, note) in enumerate(ROUTE):
+    for i, (date, org, role, note, col, soft) in enumerate(ROUTE):
         x = xs[i]
         last = i == len(ROUTE) - 1
+        dw = width(date, "rm", 13) + 24
+        b.append(f'<rect x="{x-dw/2:.1f}" y="{ty-52}" width="{dw:.1f}" height="26" rx="13" fill="{WHITE}" fill-opacity="{1 if last else .18}"/>')
+        b.append(text(x, ty - 34.5, date, "rm", 13, INK if last else WHITE, "middle"))
         if last:
-            b.append(f'<circle class="pulse" cx="{x}" cy="{track_y}" r="11" fill="{GOLD}"/>')
-            b.append(f'<circle cx="{x}" cy="{track_y}" r="11" fill="{GOLD}"/>')
-        else:
-            b.append(f'<circle cx="{x}" cy="{track_y}" r="9" fill="{VOID}" stroke="{GOLD}" stroke-width="3"/>')
-        g = []
-        if last:
-            dw = width(date, "rmb", 14) + 24
-            g.append(f'<rect x="{x-dw/2:.1f}" y="{track_y+28}" width="{dw:.1f}" height="26" rx="13" fill="{GOLD}"/>')
-            g.append(text(x, track_y + 46, date, "mb", 14, VOID, "middle"))
-        else:
-            g.append(text(x, track_y + 46, date, "mb", 14, GOLD, "middle"))
-        g.append(text(x, track_y + 100, org, "a", 40, GOLD_HOT if last else WHITE, "middle"))
-        g.append(text(x, track_y + 128, role, "m", 14, "#B5C4D3", "middle"))
-        g.append(text(x, track_y + 156, note.upper(), "mb", 13, GREEN if note.startswith("+") else MUTED, "middle"))
-        b.append(f'<g class="fd" style="animation-delay:{0.2+i*0.2:.2f}s">{"".join(g)}</g>')
-    label = "Journey with running bug total: Mansoura University engineering (0), DEPI testing intern 2024 (0), Algoriza with AZM Squad QA intern 2025 (26), Pixbyte Software Test Engineer 2025 (342), Neop Software Test Engineer since November 2025 (832)."
-    return svg(W, H, label, "".join(b), css)
+            b.append(f'<circle class="pulse" cx="{x}" cy="{ty}" r="13" fill="{col}"/>')
+        b.append(f'<circle cx="{x}" cy="{ty}" r="{14 if last else 11}" fill="{col}" stroke="{WHITE}" stroke-width="4"/>')
+        b.append(text(x, ty + 50, org, "pb", 22, WHITE, "middle"))
+        b.append(text(x, ty + 76, role, "pr", 14, "#E4F2FD", "middle"))
+        nw = width(note, "pm", 13) + 26
+        b.append(f'<rect x="{x-nw/2:.1f}" y="{ty+92}" width="{nw:.1f}" height="28" rx="14" fill="{soft}"/>')
+        b.append(text(x, ty + 111, note, "pm", 13, INK, "middle"))
+    return svg(W, H, "Journey: Mansoura University engineering; DEPI testing intern 2024; Algoriza with AZM Squad QA intern 2025 (26 bugs); Pixbyte Software Test Engineer 2025 (342 bugs); Neop Software Test Engineer since November 2025 (832 bugs).", "".join(b), css)
+
+
+# ================================================================ icons (white, centred on 0,0, ~30px)
+def icon(kind, color=WHITE):
+    s = f'fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"'
+    if kind == "bug":
+        return (f'<g {s}><ellipse cx="0" cy="3" rx="8" ry="10"/><circle cx="0" cy="-9" r="4.5"/><path d="M0 -6 V13"/>'
+                '<path d="M-8 -1 L-14 -5M8 -1 L14 -5M-8 6 L-14 8M8 6 L14 8M-6 11 L-11 16M6 11 L11 16"/></g>')
+    if kind == "layers":
+        return f'<g {s}><path d="M0 -13 L14 -6 L0 1 L-14 -6Z"/><path d="M-14 1 L0 8 L14 1"/><path d="M-14 8 L0 15 L14 8"/></g>'
+    if kind == "target":
+        return f'<g {s}><circle r="12"/><circle r="5"/><path d="M0 -17V-12M0 12V17M-17 0H-12M12 0H17"/></g>'
+    if kind == "medal":
+        return f'<g {s}><circle cy="4" r="9"/><path d="M-6 -4 L-10 -15 H-3 L0 -8 L3 -15 H10 L6 -4"/><path d="M-3 4 l2 2 4 -4"/></g>'
+    if kind == "shield":
+        return f'<g {s}><path d="M0 -15 L12 -10 V0 C12 8 6 13 0 15 C-6 13 -12 8 -12 0 V-10Z"/><path d="M-5 0 l4 4 7 -8"/></g>'
+    if kind == "cap":
+        return f'<g {s}><path d="M-16 -4 L0 -11 L16 -4 L0 3Z"/><path d="M-9 0 V8 C-4 12 4 12 9 8 V0"/><path d="M16 -4 V6"/></g>'
+    if kind == "brush":
+        return (f'<g {s}><path d="M0 -14 C-10 -14 -15 -6 -15 1 C-15 9 -8 14 -1 14 C3 14 3 10 1 8 C-1 5 2 3 5 3 H9 C13 3 15 0 15 -3 C15 -9 8 -14 0 -14Z"/>'
+                f'<circle cx="-7" cy="-2" r="1.6" fill="{color}"/><circle cx="-1" cy="-8" r="1.6" fill="{color}"/><circle cx="7" cy="-6" r="1.6" fill="{color}"/></g>')
+    raise ValueError(kind)
 
 
 # ================================================================ numbers
 NUMBERS = [
-    ("830+", "BUGS CAUGHT", "documented in jira"),
-    ("490", "IN ONE PRODUCT", "secu · 2 apps, 4 dashboards"),
-    ("12", "PRODUCTS TESTED", "web · mobile · dashboards"),
-    ("02", "ISTQB CERTS", "ctfl v4.0 · ct-mat"),
+    ("830+", "bugs caught", "documented in Jira", "bug", CORAL, CORAL_SOFT),
+    ("490", "in one product", "SECU · 2 apps, 4 dashboards", "target", LILAC, LILAC_SOFT),
+    ("12", "products tested", "web · mobile · dashboards", "layers", SKY, SKY_SOFT),
+    ("2", "ISTQB certificates", "CTFL v4.0 · CT-MAT", "medal", GOLD, GOLD_SOFT),
 ]
 
 
 def numbers():
-    W, H = 1200, 290
-    cw = W / 4
-    css = (
-        "@keyframes up{from{opacity:0;transform:translateY(30px)}}"
-        ".up{animation:up .8s cubic-bezier(.2,.8,.2,1) both}"
-    )
+    W, H = 1200, 250
+    gap, pad = 20, 22
+    tw = (W - pad * 2 - gap * 3) / 4
+    css = ("@keyframes up{from{transform:translateY(14px)}}"
+           ".up{animation:up .7s ease-out both}") + ANIM
     b = [
-        '<defs><filter id="neon" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="12" result="b"/>'
-        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>',
-        f'<rect width="{W}" height="{H}" rx="22" fill="{VOID}"/>',
-        f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="21" fill="none" stroke="{LINE}" stroke-width="2"/>',
+        f'<rect width="{W}" height="{H}" rx="26" fill="{CREAM}"/>',
+        f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="25" fill="none" stroke="{SAND}" stroke-width="2"/>',
     ]
-    for i, (n, lbl, sub) in enumerate(NUMBERS):
-        x = cw * i + cw / 2
-        if i:
-            b.append(f'<line x1="{cw*i:.0f}" y1="44" x2="{cw*i:.0f}" y2="{H-44}" stroke="{LINE}" stroke-width="2"/>')
-        big = text(x, 168, n, "a", 130, GOLD_HOT if i == 0 else GOLD, "middle")
-        if i == 0:
-            big = f'<g filter="url(#neon)">{big}</g>'
-        b.append(
-            f'<g class="up" style="animation-delay:{0.15+i*0.18:.2f}s">{big}'
-            + text(x, 214, lbl, "a", 26, WHITE, "middle")
-            + text(x, 244, sub, "m", 14, MUTED, "middle")
-            + "</g>"
-        )
-    label = "By the numbers: " + "; ".join(f"{n} {l.lower()} ({s})" for n, l, s in NUMBERS)
+    for i, (n, lbl, sub, ic, col, soft) in enumerate(NUMBERS):
+        x = pad + i * (tw + gap)
+        g = [
+            f'<rect x="{x:.1f}" y="{pad}" width="{tw:.1f}" height="{H-pad*2}" rx="20" fill="{soft}"/>',
+            f'<g transform="translate({x+48:.1f} {pad+48})"><circle r="25" fill="{col}"/>{icon(ic)}</g>',
+            text(x + 26, pad + 140, n, "pb", 56, INK),
+            text(x + 28, pad + 170, lbl, "pm", 17, INK),
+            text(x + 28, pad + 194, sub, "pr", 13.5, INK_SOFT),
+        ]
+        b.append(f'<g class="up" style="animation-delay:{0.1+i*0.15:.2f}s">{"".join(g)}</g>')
+    label = "By the numbers: " + "; ".join(f"{n} {l} ({s})" for n, l, s, *_ in NUMBERS)
     return svg(W, H, label, "".join(b), css)
 
 
-# ================================================================ case files
+# ================================================================ case cards
 CASES = [
-    ("01", "secu", "SECU", "NEOP · 2026", "guard workforce management", "490", "live map froze at 100+ check-ins", ["mobile", "api", "perf"]),
-    ("02", "penguin", "PENGUIN LMS", "PIXBYTE · 2025", "payments, discounts, live classes", "160", "coupon expired mid-checkout", ["manual", "api"]),
-    ("03", "dorra", "DORRA PRINT", "PIXBYTE · 2025", "canvas design editor from scratch", "100", "every tool, layer and shortcut", ["manual", "ux"]),
+    ("secu", "SECU Security", "Neop · 2026", "Workforce app for a guard company", "490", "Live map froze at 100+ check-ins", ["Mobile", "API", "Performance"], "shield", SKY, SKY_SOFT),
+    ("penguin", "Penguin LMS", "Pixbyte · 2025", "Payments, discounts, live classes", "160", "Coupon expired mid-checkout", ["Manual", "API"], "cap", LILAC, LILAC_SOFT),
+    ("dorra", "Dorra Print", "Pixbyte · 2025", "Canvas design editor, from scratch", "100", "Every tool, layer and shortcut", ["Manual", "UX"], "brush", CORAL, CORAL_SOFT),
 ]
 
 
-def case(num, title, org, sub, n, evidence, tags):
-    W, H = 390, 360
+def case(cid, title, org, sub, n, evidence, tags, ic, col, soft):
+    W, H = 390, 330
     b = [
-        f'<defs><clipPath id="c"><rect width="{W}" height="{H}" rx="18"/></clipPath>'
-        '<filter id="neon" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="8" result="b"/>'
-        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>',
-        f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="{VOID}"/>{grid(W, H, 30)}'
-        f'<rect width="{W}" height="6" fill="{GOLD}"/></g>',
-        f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="17" fill="none" stroke="{LINE}" stroke-width="2"/>',
-        text(26, 46, f"CASE FILE #{num}", "mb", 13, GOLD),
-        text(W - 26, 46, org, "m", 13, MUTED, "end"),
-        text(24, 104, title, "a", 48, WHITE),
-        text(26, 132, sub, "m", 14, "#B5C4D3"),
-        f'<g filter="url(#neon)">{text(22, 236, n, "a", 96, GOLD_HOT)}</g>',
-        text(26 + width(n, "anton", 96) + 10, 236, "BUGS", "a", 30, WHITE),
-        text(26, 274, "> " + evidence, "m", 14, WHITE),
+        f'<defs><clipPath id="c"><rect width="{W}" height="{H}" rx="24"/></clipPath></defs>',
+        f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="{soft}"/>'
+        f'<circle cx="{W-20}" cy="20" r="90" fill="{WHITE}" fill-opacity=".45"/></g>',
+        f'<g transform="translate(54 58)"><circle r="28" fill="{col}"/>{icon(ic)}</g>',
+        text(W - 26, 64, org, "rm", 13, INK_SOFT, "end"),
+        text(26, 130, title, "pb", 30, INK),
+        text(26, 156, sub, "pr", 14.5, INK_SOFT),
+        text(24, 224, n, "pb", 56, col),
+        text(26 + width(n, "pb", 56) + 10, 224, "bugs found", "pm", 16, INK),
     ]
+    ew = width(evidence, "pm", 13.5) + 50
+    b.append(f'<rect x="26" y="240" width="{ew:.1f}" height="32" rx="10" fill="{WHITE}"/>')
+    b.append(f'<g transform="translate(44 256) scale(.55)">{icon("bug", col)}</g>')
+    b.append(text(62, 261, evidence, "pm", 13.5, INK))
     x = 26
     for t in tags:
-        tw = width(t, "rm", 13) + 22
-        b.append(f'<rect x="{x:.1f}" y="302" width="{tw:.1f}" height="28" rx="14" fill="none" stroke="{LINE}" stroke-width="1.5"/>')
-        b.append(text(x + tw / 2, 321, t, "m", 13, "#C9D3DD", "middle"))
-        x += tw + 8
-    # stamp
-    st = "CAUGHT"
-    sw = width(st, "anton", 30) + 30
-    b.append(
-        f'<g transform="translate({W-26-sw/2:.1f} 312) rotate(-10)" opacity=".92">'
-        f'<rect x="{-sw/2:.1f}" y="-24" width="{sw:.1f}" height="48" rx="6" fill="none" stroke="{RED}" stroke-width="3"/>'
-        f'<rect x="{-sw/2+5:.1f}" y="-19" width="{sw-10:.1f}" height="38" rx="3" fill="none" stroke="{RED}" stroke-width="1.2"/>'
-        + text(0, 12, st, "a", 30, RED, "middle")
-        + "</g>"
-    )
-    return svg(W, H, f"Case file {num}: {title}, {org}. {sub}. {n} bugs documented. Example: {evidence}.", "".join(b))
-
-
-# ================================================================ arsenal
-ARSENAL = [
-    ("AUTOMATION", ["Selenium", "Cucumber BDD", "TestNG", "Appium", "Maven", "Page Object Model"]),
-    ("API", ["Postman", "Apidog", "Hoppscotch"]),
-    ("PERFORMANCE", ["JMeter"]),
-    ("TRACKING", ["Jira", "GitHub", "Stripe test mode"]),
-    ("LANGUAGES", ["Java", "C", "SQL"]),
-    ("WORKSPACE", ["IntelliJ IDEA", "Antigravity", "Photoshop", "Illustrator"]),
-]
-
-
-def arsenal():
-    W = 1200
-    pw, gap, ph = 380, 30, 204
-    H = ph * 2 + gap
-    css = "@keyframes in{from{opacity:0;transform:translateY(16px)}}.in{animation:in .6s ease-out both}"
-    b = []
-    for i, (group, tools) in enumerate(ARSENAL):
-        px = (i % 3) * (pw + gap)
-        py = (i // 3) * (ph + gap)
-        g = [
-            f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="16" fill="{VOID}" stroke="{LINE}" stroke-width="2"/>',
-            f'<rect x="{px+24}" y="{py+24}" width="5" height="28" fill="{GOLD}"/>',
-            text(px + 40, py + 50, group, "a", 30, WHITE),
-            text(px + pw - 24, py + 48, f"{len(tools):02d}", "mb", 14, GOLD, "end"),
-        ]
-        x, y = px + 24, py + 76
-        for t in tools:
-            tw = width(t, "rm", 15) + 26
-            if x + tw > px + pw - 24:
-                x, y = px + 24, y + 42
-            g.append(f'<rect x="{x:.1f}" y="{y}" width="{tw:.1f}" height="32" rx="6" fill="{NAVY}" stroke="{LINE}" stroke-width="1.2"/>')
-            g.append(text(x + tw / 2, y + 21, t, "m", 15, WHITE, "middle"))
-            x += tw + 10
-        b.append(f'<g class="in" style="animation-delay:{0.1+i*0.12:.2f}s">{"".join(g)}</g>')
-    label = "Toolkit. " + " ".join(f"{g.title()}: {', '.join(t)}." for g, t in ARSENAL)
-    return svg(W, H, label, "".join(b), css)
+        p, w = pill(x, 286, t, WHITE, INK_SOFT, "pr", 12.5, 28, 12)
+        b.append(p)
+        x += w + 8
+    b.append(sparkle(W - 40, 150, 9, col))
+    return svg(W, H, f"{title} ({org}): {sub}. {n} bugs found. Example: {evidence}.", "".join(b), ANIM)
 
 
 # ================================================================ footer
 def footer():
-    W, H = 1200, 220
-    css = "@keyframes nudge{50%{transform:translateX(10px)}}.ng{animation:nudge 1.4s ease-in-out infinite}"
+    W, H = 1200, 200
+    css = "@keyframes nudge{50%{transform:translateX(8px)}}.ng{animation:nudge 1.4s ease-in-out infinite}" + ANIM
     b = [
-        f'<defs><clipPath id="c"><rect width="{W}" height="{H}" rx="22"/></clipPath></defs>',
-        f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="{GOLD}"/>{grid(W, H, 40, "#CDB86C")}</g>',
-        text(56, 128, "FOUND A BUG?", "a", 104, VOID),
-        text(60, 178, "Let's talk on LinkedIn", "mb", 22, VOID),
+        "<defs>",
+        f'<linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="{CORAL}"/><stop offset="1" stop-color="{GOLD}"/></linearGradient>',
+        dots("dt", WHITE, 26, 1.5, 0.2),
+        f'<clipPath id="c"><rect width="{W}" height="{H}" rx="26"/></clipPath>',
+        "</defs>",
+        f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="url(#g)"/><rect width="{W}" height="{H}" fill="url(#dt)"/>'
+        f'<circle cx="1060" cy="100" r="120" fill="{WHITE}" fill-opacity=".18"/></g>',
+        text(60, 96, "Found a bug? Let's talk.", "pb", 48, WHITE),
     ]
-    aw = 60 + width("Let's talk on LinkedIn", "rmb", 22) + 18
-    b.append(f'<g class="ng"><path d="M{aw:.0f} 171h40m-14-12 14 12-14 12" fill="none" stroke="{VOID}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>')
-    b.append(beetle(1040, 104, 0.95, VOID, 4))
-    return svg(W, H, "Found a bug? Let's talk on LinkedIn.", "".join(b), css, fonts=("anton", "rmb"))
+    p, w = pill(60, 122, "Say hi on LinkedIn", WHITE, INK, "pm", 17, 46, 24)
+    b.append(p)
+    b.append(f'<g class="ng"><path d="M{60+w+16:.0f} 145h26m-10-10 10 10-10 10" fill="none" stroke="{WHITE}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>')
+    b.append(f'<g class="bob">{cute_bug(1060, 104, 0.85, "#FF5E4D")}</g>')
+    b.append(sparkle(960, 50, 12, WHITE, 0.4))
+    b.append(sparkle(1160, 160, 9, WHITE, 1.2))
+    return svg(W, H, "Found a bug? Let's talk. Say hi on LinkedIn.", "".join(b), css, fonts=("pb", "pm"))
 
 
 def main():
@@ -631,26 +475,12 @@ def main():
     for old in OUT.glob("*.svg"):
         old.unlink()
     write("hero.svg", hero())
-    write("ticker.svg", ticker())
-    write("terminal.svg", terminal())
     write("journey.svg", journey())
     write("numbers.svg", numbers())
     for c in CASES:
-        write(f"case-{c[1]}.svg", case(c[0], *c[2:]))
-    write("arsenal.svg", arsenal())
+        write(f"case-{c[0]}.svg", case(*c))
     write("footer.svg", footer())
-    for i, (num, title, sub) in enumerate(SECTIONS):
-        write(f"h-{i+1}.svg", header(num, title, sub))
 
-
-SECTIONS = [
-    ("01", "WHO'S TESTING", "$ whoami"),
-    ("02", "THE ROUTE", "education / internships / jobs"),
-    ("03", "BY THE NUMBERS", "receipts, not adjectives"),
-    ("04", "CASE FILES", "selected investigations"),
-    ("05", "ARSENAL", "tools of the trade"),
-    ("06", "GIVING BACK", "for the testing community"),
-]
 
 if __name__ == "__main__":
     main()
