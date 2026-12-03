@@ -194,7 +194,12 @@ ANIM = (
 )
 
 
+# Bump when assets change: GitHub and browsers cache images by file name.
+VERSION = "v3"
+
+
 def write(name, content):
+    name = name.replace(".svg", f"-{VERSION}.svg")
     (OUT / name).write_text(content)
     print(f"{name:22} {len(content)/1024:6.1f} KB")
 
