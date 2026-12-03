@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="240" viewBox="0 0 390 240" role="img" aria-label="Penguin LMS: Payments, discounts and live sessions. 160 bugs documented.">
+  <style>.mono{font-family:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace}.sans{font-family:'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif}</style>
+  <clipPath id="c"><rect width="390" height="240" rx="20"/></clipPath><g clip-path="url(#c)"><rect width="390" height="240" fill="#132B44"/><rect width="390" height="6" fill="#D9C57E"/></g>
+  <text x="28" y="48" class="mono" font-size="13" fill="#D9C57E" letter-spacing="1">PIXBYTE · 2025</text>
+  <text x="28" y="88" class="sans" font-size="26" font-weight="800" fill="#F5F7FA">Penguin LMS</text>
+  <text x="28" y="114" class="sans" font-size="14.5" fill="#9FB3C8">Payments, discounts and live sessions</text>
+  <text x="28" y="164" class="sans" font-size="40" font-weight="800" fill="#D9C57E">160</text>
+  <text x="110" y="164" class="sans" font-size="15" fill="#F5F7FA">bugs documented</text>
+  <rect x="28" y="186" width="74" height="26" rx="13" fill="none" stroke="#3A5D80"/><text x="65" y="204" text-anchor="middle" class="mono" font-size="13" fill="#C9D3DD">Manual</text><rect x="110.4" y="186" width="49" height="26" rx="13" fill="none" stroke="#3A5D80"/><text x="135" y="204" text-anchor="middle" class="mono" font-size="13" fill="#C9D3DD">API</text>
+</svg>
